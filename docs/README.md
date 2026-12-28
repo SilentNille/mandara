@@ -27,6 +27,7 @@ For a visual tour, try the [Look previews on the website](https://mandara.sh/).
 | [Your desktop](desktop.md) | Bar styles, the main menu, Looks, desktop widgets and their shapes, sound, keyboard shortcut cards |
 | [Dock and launcher](dock-and-launcher.md) | The macOS-style dock, stacks, and the fuzzy launcher |
 | [Sidebar, notes and notifications](sidebar-and-notifications.md) | Sidebar tabs, to-do lists, Markdown notes, the notification center |
+| [Per-app output routing card (custom)](audio-router/README.md) | Local custom sidebar-only audio card with one-click per-app output chips (German guide, screenshots, build and rollback) |
 | [Motion](motion.md) | Spring presets, live preview, accessibility and per-surface playback |
 | [Panel images](panel-images.md) | Copy a visible plugin panel to the clipboard |
 | [Backups and storage](backups.md) | Encrypted backup copies, native Btrfs snapshots, reviewed cache/Trash cleanup and filesystem maintenance |

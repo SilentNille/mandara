@@ -50,7 +50,7 @@ use crate::text_field::TextField;
 /// Studio's widget picker, its plugin pages and `sidebar tab widget add`
 /// offer only these (a test checks the list against the sources).
 pub const SIDEBAR_WIDGETS: &[&str] = &[
-    "quick-settings", "weather", "notifications", "media", "pomodoro", "todo", "notes", "audio", "resources", "prayer-times", "jannah", "hadith", "quran", "radio",
+    "quick-settings", "weather", "notifications", "media", "pomodoro", "todo", "notes", "audio", "audio-router", "resources", "prayer-times", "jannah", "hadith", "quran", "radio",
     "sudoku", "2048", "picture-puzzle", "number-slide", "minesweeper", "feeds", "reddit",
 ];
 
@@ -1641,6 +1641,7 @@ mod tests {
     /// shipped cards that were missing from the list, so nothing offered them.
     const CARD_SOURCES: &[(&str, &str)] = &[
         ("plugins/audio.rs", crate::plugins::audio::ID),
+        ("plugins/audio/audio_router.rs", crate::plugins::audio::audio_router::ID),
         ("plugins/feeds/mod.rs", crate::plugins::feeds::ID),
         ("plugins/hadith/mod.rs", crate::plugins::hadith::ID),
         ("plugins/jannah/mod.rs", crate::plugins::jannah::ID),

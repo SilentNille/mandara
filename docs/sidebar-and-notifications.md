@@ -25,6 +25,13 @@
   sight (it stays on the tab and returns when the plugin is back on). While
   the sidebar is hidden the Feeds and Reddit cards let go of their rows and
   fetch nothing.
+- **Custom card in this checkout – Per-app output (`audio-router`):** this
+  local build adds a separate, sidebar-only audio card next to the stock
+  **Audio** card (which stays unchanged). It labels the output and
+  microphone sliders, lists every app stream (paused apps dimmed at the
+  bottom) and puts direct output-device chips under each app for one-click
+  routing. Details, screenshots and rollback steps (in German):
+  [Per-app output routing card](audio-router/README.md).
 - **To-do lists:** tasks grouped into coloured lists with an Inbox, a chip
   switcher with counts, drag a task onto a list to move it, and completed
   tasks folded away per list. `/todo #Work send the report` in the launcher

@@ -370,6 +370,7 @@ mod tests {
         "active-window",
         "app-templates",
         "audio",
+        "audio-router",
         "automations",
         "bluetooth",
         "clipboard",
