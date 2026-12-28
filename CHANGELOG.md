@@ -6,6 +6,16 @@ About → What's new shows it too.
 
 ## Unreleased
 
+Local custom build adding a second, separate audio card for per-app output routing alongside the unchanged stock Audio card.
+
+### New
+
+- **Per-app output routing card in the sidebar.** Alongside the stock
+  Audio card, a sidebar-only card (`audio-router`, “Per-app output”) shows
+  labelled output and microphone sliders and every app stream with volume,
+  mute and direct output-device chips for one-click routing (German guide
+  with screenshots: `docs/audio-router/README.md`).
+
 ## 0.61.1 — 2026-12-20
 
 Forgetting a paired phone no longer closes the shell.

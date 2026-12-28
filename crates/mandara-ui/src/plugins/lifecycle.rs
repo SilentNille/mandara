@@ -345,6 +345,7 @@ mod tests {
         "active-window",
         "app-templates",
         "audio",
+        "audio-router",
         "bluetooth",
         "clipboard",
         "clock",

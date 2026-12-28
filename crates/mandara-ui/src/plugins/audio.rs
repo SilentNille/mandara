@@ -23,6 +23,7 @@ use mandara_services::audio::{AudioCommand, AudioState, Channel, MAX_VOLUME};
 use mandara_theme::MandaraPalette;
 
 mod apps;
+pub mod audio_router;
 mod device_picker;
 
 use apps::{AppsTap, Presence, RowCx};
@@ -706,6 +707,7 @@ pub fn register(r: &mut PluginRegistry) {
     });
     // Its per-app tap stops ~1.6 s after the card stops drawing; the rest is in its view.
     r.sidebar_card(ID, mandara_plugins::CardRelease::Views);
+    audio_router::register(r);
 
     r.command(ID, CommandSpec::new("audio status", tk("Output / input volume and mute"), |_, cx| Ok(json(&hub(cx).read(cx).audio))));
     // Per-app mixer and device pickers (same calls as Studio → Audio & media).
