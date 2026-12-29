@@ -14,6 +14,8 @@
 | **Git-Tag (aktiv)** | `custom-audio-router-v0.73.0` (annotiert; beginnt bewusst nicht mit `v`, damit Release-Skripte ihn nie als Upstream-Release lesen) |
 | **Vorversion (0.61.1)** | Branch `custom/audio-router`, Tag `custom-audio-router-v0.61.1` (Commit `7dfbba872723`) – bleibt als Referenz erhalten |
 | **Commit nachschlagen** | `git rev-parse custom-audio-router-v0.73.0^{commit}` bzw. `git show custom-audio-router-v0.73.0` |
+| **Installierte Version** | `mandara --version` meldet `0.73.1-dev (… 13d27e33479b, content c246c473edee …)`: `mandara-version` wählt automatisch das Label `0.73.1-dev`, weil der Content-Hash des geänderten Quellbaums von Upstream-Tag `v0.73.0` abweicht – die **Basis ist exakt `v0.73.0`** plus Feature-Commit `13d27e33` (kein `-dirty`). Studio und Login-Greeter sind auf `v0.73.0` direkt in `mandara` eingelinkt. |
+| **Companions** | `mandara-agent` und `mandara-wallgen` wurden aus demselben Checkout mitgebaut und installiert (melden per `--companion-info` exakt `0.73.1-dev`, wie die Shell es verlangt). Sicherung der 0.61.1-Companions: `~/.local/share/mandara/backup-0.61.1/` |
 | **Sicherungs-Binaries** | Stock 0.61.1: `~/.local/bin/mandara-stock-0.61.1`; voriger Custom-Build 0.61.1: `~/.local/bin/mandara-custom-0.61.1` |
 | **Quellbaum** | `~/Projects/mandara-sidebar` (Remotes: `upstream` = `theHamdiz/mandara`, `origin` = Fork `SilentNille/mandara`) |
 
@@ -53,7 +55,7 @@ Es existieren **zwei voneinander unabhängige Audio-Karten** für die Sidebar:
 
 Weitere Einzelansichten: [Stock-Karte](screenshots/stock-audio-card.png) · [Kompletter Audio-Tab](screenshots/audio-tab-sidebar.png).
 
-*Hinweis zu Aufnahmebedingungen:* Auf dem Vergleichsbild lief ein bewusst **digital stummer Test-Stream** (`Demo Player`, WAV aus lauter `0x00`-Samples über `pw-play -P '{"application.name":"Demo Player","node.name":"demo-player"}'`), damit eine laufende App oben mit hell markiertem aktivem Chip zu sehen ist; die pausierten Apps erscheinen abgedimmt darunter. Der Test-Stream wird nach der Aufnahme immer sofort beendet. Die Screenshots wurden jeweils auf der im Text genannten Basisversion live aufgenommen.
+*Hinweis zu Aufnahmebedingungen:* Auf dem Vergleichsbild lief ein bewusst **digital stummer Test-Stream** (`Demo Player`, WAV aus lauter `0x00`-Samples über `pw-play -P '{"application.name":"Demo Player","node.name":"demo-player"}'`), damit eine laufende App oben mit hell markiertem aktivem Chip zu sehen ist; die pausierten Apps erscheinen abgedimmt darunter. Der Test-Stream wird nach der Aufnahme immer sofort beendet. Die Screenshots wurden jeweils auf der im Text genannten Basisversion live aufgenommen – die aktuellen Bilder auf `v0.73.0` (Feature-Commit `13d27e33`). Auf `v0.73.0` rendert `volume_slider` höher als auf `0.61.1` (40 px hohe Slider-Balken), weshalb die neue Karte bei gleicher Breite (376 px inkl. Rand) höher ist.
 
 ---
 
@@ -140,39 +142,63 @@ cargo test -p xtask --bin xtask count_drift
 cargo test -p xtask --bin xtask pages
 ```
 
-### Binary bauen und atomar installieren
+### Shell und Companions bauen und atomar installieren
+
+Die Shell prüft bei den Companions (`mandara-agent`, `mandara-wallgen`) über `--companion-info`
+auf **exakte Gleichheit der Versionszeichenkette** mit der Shell. Auf einem Custom-Build meldet
+`mandara-version` `0.73.1-dev` – ein `mandara companion install agent` lädt dagegen von GitHub und
+findet für `0.73.1-dev` dort kein Release. Deshalb **immer Shell und beide Companions gemeinsam
+aus demselben sauberen Checkout bauen** und zusammen atomar ersetzen (unter demselben
+Verzeichnis-`flock` auf `~/.local/bin`, den auch Mandaras Installer nimmt):
 
 ```bash
 cd ~/Projects/mandara-sidebar
 # Arbeitsbaum sollte sauber sein, damit --version kein "-dirty" meldet
-cargo build --profile fast -p mandara-app
+cargo build --profile fast -p mandara-app -p mandara-agent -p mandara-wallgen
 
-# Aktuell laufende Custom-Binary vorher sichern (einmalig pro Basisversion)
+# Vorversionen sichern (einmalig pro Basisversion)
 cp -a ~/.local/bin/mandara ~/.local/bin/mandara-custom-0.61.1   # nur solange sie noch 0.61.1 ist
+mkdir -p ~/.local/share/mandara/backup-0.61.1
+cp -a ~/.local/bin/mandara-agent ~/.local/bin/mandara-wallgen ~/.local/share/mandara/backup-0.61.1/
 
-cp target/fast/mandara ~/.local/bin/.mandara-new
-chmod 755 ~/.local/bin/.mandara-new
-mv -f ~/.local/bin/.mandara-new ~/.local/bin/mandara
+# Atomar per Temp-Datei + os.replace ersetzen, gemeinsam unter dem Verzeichnis-flock (wie Mandaras eigener Installer):
+python3 - <<'EOF'
+import os, fcntl, shutil
+d = os.path.expanduser("~/.local/bin")
+src_dir = os.path.expanduser("~/Projects/mandara-sidebar/target/fast")
+fd = os.open(d, os.O_RDONLY)
+fcntl.flock(fd, fcntl.LOCK_EX)
+try:
+    for name in ("mandara", "mandara-agent", "mandara-wallgen"):
+        tmp = os.path.join(d, f".{name}.new")
+        shutil.copyfile(os.path.join(src_dir, name), tmp)
+        os.chmod(tmp, 0o755)
+        os.replace(tmp, os.path.join(d, name))
+finally:
+    fcntl.flock(fd, fcntl.LOCK_UN)
+    os.close(fd)
+EOF
 
-mandara --version     # Commit-SHA des sauberen Builds, kein "-dirty"
-mandara msg restart   # max. 2 Neustarts pro 60 s; PipeWire-Audio anderer Apps läuft weiter
+mandara --version       # Basis-Tag-Info + Commit-SHA des sauberen Builds, kein "-dirty" (Label 0.73.1-dev)
+./target/fast/mandara-agent --companion-info   # muss "version":"0.73.1-dev" melden
+./target/fast/mandara-wallgen --companion-info
+mandara msg restart     # max. 2 Neustarts pro 60 s; PipeWire-Audio anderer Apps läuft weiter
 sleep 8
+mandara companion list  # agent und wallgen ohne Update-/Versionswarnung
 
 mandara msg plugins list | jq '.[] | select(.id == "audio" or .id == "audio-router")'
 mandara msg sidebar tab list
 ```
 
-Kurzer Live-Pixel-Check ohne dauerhaftes Pinnen:
+Kurzer Live-Pixel-Check ohne Pinnen (`float`-Modus, Sitzung muss **entsperrt** sein – im gesperrten Zustand blockiert `ext-session-lock` Screencopy und `grim` läuft in den Timeout):
 
 ```bash
-mandara msg sidebar pin on
 mandara msg sidebar tab open new-tab
 sleep 1.5
-grim /tmp/opencode/check_audio.png
+timeout 10 grim -g "0,0 392x1440" /tmp/opencode/check_audio.png
 mandara msg sidebar tab open overview
 sleep 1.5
-grim /tmp/opencode/check_overview.png
-mandara msg sidebar pin off
+timeout 10 grim -g "0,0 392x1440" /tmp/opencode/check_overview.png
 mandara msg sidebar close
 ```
 
@@ -192,12 +218,37 @@ mandara msg sidebar tab widget add new-tab audio-router
 
 ### B) Zurück zum vorigen Custom-Build (0.61.1 + `audio-router`)
 
-Dessen Binary wurde vor dem Upgrade unter **`~/.local/bin/mandara-custom-0.61.1`** gesichert:
+Dessen Binary wurde vor dem Upgrade unter **`~/.local/bin/mandara-custom-0.61.1`** gesichert.
+Da `0.61.1` auch Companions der Version `0.61.1` erwartet, müssen die gesicherten 0.61.1-Companions
+aus `~/.local/share/mandara/backup-0.61.1/` mit zurückgespielt werden (sonst sperrt die 0.61.1-Shell
+die `0.73.1-dev`-Companions mit einer Update-Meldung):
 
 ```bash
-cp -a ~/.local/bin/mandara-custom-0.61.1 ~/.local/bin/.mandara-restore
-mv -f ~/.local/bin/.mandara-restore ~/.local/bin/mandara
+python3 - <<'EOF'
+import os, fcntl, shutil
+home = os.path.expanduser("~")
+d = os.path.join(home, ".local/bin")
+bak = os.path.join(home, ".local/share/mandara/backup-0.61.1")
+mapping = [
+    (os.path.join(d, "mandara-custom-0.61.1"), "mandara"),
+    (os.path.join(bak, "mandara-agent"), "mandara-agent"),
+    (os.path.join(bak, "mandara-wallgen"), "mandara-wallgen"),
+]
+fd = os.open(d, os.O_RDONLY)
+fcntl.flock(fd, fcntl.LOCK_EX)
+try:
+    for src, name in mapping:
+        tmp = os.path.join(d, f".{name}.restore")
+        shutil.copyfile(src, tmp)
+        shutil.copymode(src, tmp)
+        os.replace(tmp, os.path.join(d, name))
+finally:
+    fcntl.flock(fd, fcntl.LOCK_UN)
+    os.close(fd)
+EOF
 mandara msg restart
+sleep 6
+mandara companion list
 ```
 
 ### C) Zurück zum offiziellen Upstream-Binary
@@ -206,11 +257,38 @@ mandara msg restart
 - Aktuelles offizielles Release (z. B. `0.73.0`): über Studio → About oder `mandara update apply` installieren.
 
 ```bash
-cp -a ~/.local/bin/mandara-stock-0.61.1 ~/.local/bin/.mandara-restore
-mv -f ~/.local/bin/.mandara-restore ~/.local/bin/mandara
+# 0.61.1-Stock + passende 0.61.1-Companions (aus backup-0.61.1) gemeinsam atomar zurückspielen:
+python3 - <<'EOF'
+import os, fcntl, shutil
+home = os.path.expanduser("~")
+d = os.path.join(home, ".local/bin")
+bak = os.path.join(home, ".local/share/mandara/backup-0.61.1")
+mapping = [
+    (os.path.join(d, "mandara-stock-0.61.1"), "mandara"),
+    (os.path.join(bak, "mandara-agent"), "mandara-agent"),
+    (os.path.join(bak, "mandara-wallgen"), "mandara-wallgen"),
+]
+fd = os.open(d, os.O_RDONLY)
+fcntl.flock(fd, fcntl.LOCK_EX)
+try:
+    for src, name in mapping:
+        tmp = os.path.join(d, f".{name}.restore")
+        shutil.copyfile(src, tmp)
+        shutil.copymode(src, tmp)
+        os.replace(tmp, os.path.join(d, name))
+finally:
+    fcntl.flock(fd, fcntl.LOCK_UN)
+    os.close(fd)
+EOF
 mandara msg restart
+sleep 6
 # Danach ist audio-router nicht mehr in der Binary; Tab auf Stock oder leer setzen:
 mandara msg sidebar tab widget add new-tab audio
+
+# Falls auf ein offizielles GitHub-Release (statt 0.61.1) zurückgerollt wird, passen die lokal
+# gebauten Companions (0.73.1-dev) nicht mehr – dann offizielle Companions nachinstallieren:
+# mandara companion install agent
+# mandara companion install wallgen
 ```
 
 Hinweis beim Downgrade einer neuen Config: Eine von `0.73.0` einmal gespeicherte `config.toml` enthält neue Felder – ältere Versionen ignorieren fremde Schlüssel meist, können sie aber beim nächsten Speichern aus `config.toml` entfernen. Vorher einmal `config.toml` sichern (`cp ~/.config/mandara/config.toml /tmp/`).
@@ -224,7 +302,9 @@ Hinweis beim Downgrade einer neuen Config: Eine von `0.73.0` einmal gespeicherte
 
 ## 7. Auf eine neue Upstream-Version portieren
 
-Unser gesamter Umbau ist ein einzelner Commit auf einem sauberen Upstream-Tag:
+Unser gesamter Umbau ist ein einzelner Code-Commit auf einem sauberen Upstream-Tag (das Tag
+`custom-audio-router-v0.73.0` zeigt bewusst genau auf diesen Code-Commit; reine Doku-/Screenshot-Commits
+liegen auf dem Branch dahinter und gehören nicht in den Cherry-pick):
 
 ```bash
 cd ~/Projects/mandara-sidebar
